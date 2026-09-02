@@ -2,7 +2,7 @@
 
 [English](./README.md) | [中文](./README_zh.md)
 
-Fork to [TheBunnies/VictoryScreenSwitcher](https://github.com/TheBunnies/VictoryScreenSwitcher)
+Fork of [TheBunnies/VictoryScreenSwitcher](https://github.com/TheBunnies/VictoryScreenSwitcher)
 
 ## WHAT
 
