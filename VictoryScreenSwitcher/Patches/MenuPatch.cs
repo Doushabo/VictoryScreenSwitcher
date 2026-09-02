@@ -1,47 +1,80 @@
-﻿using Assets.Scripts.UI.Panels;
+﻿using System;
+using MuseDashMirror.Attributes;
+using MuseDashMirror.Attributes.EventAttributes.PatchEvents;
+using MuseDashMirror.EventArguments;
 using UnityEngine;
 using UnityEngine.UI;
-using static MuseDashMirror.UICreate.ToggleCreate;
 
 namespace VictoryScreenSwitcher.Patches;
 
-internal static class MenuPatch
+internal static partial class MenuPatch
 {
-    internal static GameObject DJMAXToggle { get; set; }
-    internal static GameObject ArknightsToggle { get; set; }
+    private static ToggleGroup _victoryToggleGroup;
 
-    internal static void SwitchLanguagesPostfix()
+    private static bool IsDJMAXToggled
     {
-        DJMAXToggle.transform.Find("Txt").GetComponent<Text>().text = "DJMax Screen";
-        ArknightsToggle.transform.Find("Txt").GetComponent<Text>().text = "Arknights Screen";
+        get => Save.Settings.IsDJMAXToggled;
+        set => Save.Settings.IsDJMAXToggled = value;
     }
 
-    internal static unsafe void MenuPatchPostfix(PnlMenu __instance)
+    private static bool IsArknightsToggled
     {
-        var gameObject = new GameObject("VictorySceneSwitcher");
-        gameObject.transform.SetParent(__instance.transform);
-        gameObject.AddComponent<ToggleGroup>();
-        gameObject.GetComponent<ToggleGroup>().allowSwitchOff = true;
+        get => Save.Settings.IsArknightsToggled;
+        set => Save.Settings.IsArknightsToggled = value;
+    }
 
-        GameObject vSelect = null;
-        foreach (var @object in __instance.transform.parent.parent.Find("Forward"))
+    private static ToggleGroup VictoryToggleGroup
+    {
+        get
         {
-            var transform = @object.Cast<Transform>();
-            if (transform.name == "PnlVolume") vSelect = transform.gameObject;
-        }
+            if (_victoryToggleGroup != null)
+                return _victoryToggleGroup;
 
-        fixed (bool* isDJMAXToggled = &Save.Settings.IsDJMAXToggled)
-        {
-            if (DJMAXToggle == null && vSelect != null)
-                DJMAXToggle = CreatePnlMenuToggle("DJMAX screen toggle", isDJMAXToggled, "DJMax Screen", gameObject,
-                    gameObject.GetComponent<ToggleGroup>());
+            var gameObject = new GameObject("VictorySceneSwitcher");
+            _victoryToggleGroup = gameObject.AddComponent<ToggleGroup>();
+            _victoryToggleGroup.allowSwitchOff = true;
+            return _victoryToggleGroup;
         }
+    }
+    
+    [PnlMenuToggle(
+        "DJMAX screen toggle",
+        "DJMax Screen",
+        nameof(IsDJMAXToggled),
+        nameof(VictoryToggleGroup))]
+    internal static GameObject DJMAXToggle { get; set; }
 
-        fixed (bool* isArknightsToggled = &Save.Settings.IsArknightsToggled)
-        {
-            if (ArknightsToggle == null && vSelect != null)
-                ArknightsToggle = CreatePnlMenuToggle("Arknights screen toggle", isArknightsToggled, "Arknights Screen",
-                    gameObject, gameObject.GetComponent<ToggleGroup>());
-        }
+    [PnlMenuToggle(
+        "Arknights screen toggle",
+        "Arknights Screen",
+        nameof(IsArknightsToggled),
+        nameof(VictoryToggleGroup))]
+    internal static GameObject ArknightsToggle { get; set; }
+
+    [MenuSelectPatch]
+    private static void DisableToggle(object sender, MenuSelectEventArgs e)
+    {
+        // MenuSelect may fire before PnlMenu creates the custom toggles.
+        var showToggles = e != null && e.ListIndex == 0 && e.Index == 0 && e.IsOn;
+
+        if (DJMAXToggle != null)
+            DJMAXToggle.SetActive(showToggles);
+
+        if (ArknightsToggle != null)
+            ArknightsToggle.SetActive(showToggles);
+    }
+    
+    // [SwitchLanguagesPatch]
+    // internal static void SwitchLanguagesPostfix(object sender, SwitchLanguagesEventArgs e)
+    // {
+    //     UpdateToggleLabels();
+    // }
+    private static void UpdateToggleLabels()
+    {
+        if (DJMAXToggle != null)
+            DJMAXToggle.transform.Find("Txt").GetComponent<Text>().text = "DJMax Screen";
+
+        if (ArknightsToggle != null)
+            ArknightsToggle.transform.Find("Txt").GetComponent<Text>().text = "Arknights Screen";
     }
 }

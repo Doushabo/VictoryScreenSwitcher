@@ -1,13 +1,16 @@
-﻿using Assets.Scripts.PeroTools.Commons;
-using Assets.Scripts.PeroTools.GeneralLocalization;
+﻿
 using HarmonyLib;
+using Il2Cpp;
+using Il2CppAssets.Scripts.PeroTools.Commons;
+using Il2CppAssets.Scripts.PeroTools.GeneralLocalization;
 
 namespace VictoryScreenSwitcher.Patches;
 
 [HarmonyPatch(typeof(PnlVictory), "InitControl")]
 public static class VictoryPatch
 {
-    private static void Postfix(PnlVictory __instance)
+    [HarmonyPostfix]
+    private static void SelectVictoryControls(PnlVictory __instance)
     {
         if (Save.Settings.IsDJMAXToggled)
             __instance.m_CurControls = __instance.pnlControls[1].GetPnlVictoryControls(
